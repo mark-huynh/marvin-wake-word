@@ -1,7 +1,7 @@
 import torch
 
-from marvin import config
-from marvin.features import cnn_input, log_mel, mfcc, spec_augment
+import config
+from features import cnn_input, log_mel, mfcc, spec_augment
 
 
 def test_feature_shapes_match_config():

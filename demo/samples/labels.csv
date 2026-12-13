@@ -1,0 +1,9 @@
+file,word,source
+01_marvin.wav,marvin,speech_commands_v0.02/marvin/f428ca69_nohash_0.wav
+02_marvin.wav,marvin,speech_commands_v0.02/marvin/5525ff66_nohash_0.wav
+03_marvin.wav,marvin,speech_commands_v0.02/marvin/beb458a4_nohash_0.wav
+04_sheila.wav,sheila,speech_commands_v0.02/sheila/44715c1c_nohash_0.wav
+05_house.wav,house,speech_commands_v0.02/house/7bae88ed_nohash_0.wav
+06_bird.wav,bird,speech_commands_v0.02/bird/d1a4fb3f_nohash_0.wav
+07_yes.wav,yes,speech_commands_v0.02/yes/fb7eb481_nohash_1.wav
+08_nine.wav,nine,speech_commands_v0.02/nine/aef8dcf5_nohash_0.wav

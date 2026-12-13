@@ -3,7 +3,7 @@
 import torchaudio.transforms as T
 from torch import Tensor
 
-from marvin import config
+import config
 
 _LOG_EPS = 1e-6
 _MEL_KWARGS = {"n_fft": config.N_FFT, "hop_length": config.HOP_LENGTH, "n_mels": config.N_MELS}
@@ -22,7 +22,10 @@ def mfcc(waveform: Tensor) -> Tensor:
 
 
 def spec_augment(
-    spec: Tensor, freq_mask: int = 8, time_mask: int = 20, num_masks: int = 2
+    spec: Tensor,
+    freq_mask: int = config.FREQ_MASK,
+    time_mask: int = config.TIME_MASK,
+    num_masks: int = config.NUM_MASKS,
 ) -> Tensor:
     """Mask `num_masks` random frequency bands and time spans. Apply during training only.
 

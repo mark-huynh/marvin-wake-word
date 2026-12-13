@@ -1,0 +1,12 @@
+# Tested with Python 3.11 and the versions in comments.
+# For an NVIDIA GPU, install the CUDA build of PyTorch first, e.g.
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128
+torch>=2.4          # 2.11.0
+torchaudio>=2.4     # 2.11.0
+soundfile>=0.12     # 0.14.0
+numpy>=1.26         # 2.4.6
+scikit-learn>=1.4   # 1.9.1
+matplotlib>=3.8     # 3.11.2
+tqdm>=4.66          # 4.70.1
+jupyter             # 1.1.1, for notebooks/
+pytest>=8           # 9.2.0, for tests/

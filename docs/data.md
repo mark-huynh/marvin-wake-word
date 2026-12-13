@@ -1,20 +1,20 @@
 # Data and features
 
-This is a reference for the data pipeline in `src/marvin/data.py` and `src/marvin/features.py`. For the numbers behind each statement, see [`notebooks/01_data_eda.ipynb`](../notebooks/01_data_eda.ipynb).
+This is a reference for the data pipeline in `src/dataset.py` and `src/features.py`. For the numbers behind each statement, see [`notebooks/01_data_eda.ipynb`](../notebooks/01_data_eda.ipynb).
 
 ## Where the data lives
 
 The dataset isn't in git. Each person downloads it once:
 
 ```bash
-python scripts/download_data.py
+python src/main.py download
 ```
 
 This fetches [Speech Commands v2](https://arxiv.org/abs/1804.03209), a 2.4 GB archive licensed CC BY 4.0, from Google's storage. It extracts to `data/speech_commands_v0.02/`, which is gitignored. If the download or extraction is interrupted, rerun the script to resume.
 
 The data stays out of git because GitHub warns about repos over about 1 GB, git history keeps it permanently, and Git LFS bandwidth (10 GiB/month on free plans) runs out after about 4 clones.
 
-**The files on disk are the raw dataset.** Nothing is cleaned in place. Deduplication, padding, and feature extraction all happen when clips are loaded through `marvin.data`. Code that reads `data/` directly skips all of it.
+**The files on disk are the raw dataset.** Nothing is cleaned in place. Deduplication, padding, and feature extraction all happen when clips are loaded through `dataset.py`. Code that reads `data/` directly skips all of it.
 
 ### The manifest
 
@@ -73,7 +73,7 @@ The splits come from the dataset's `validation_list.txt` and `testing_list.txt`.
 | `spec_augment(spec)` | same shape | 2 frequency masks (up to 8 bins each) and 2 time masks (up to 20 frames each), filled with the spectrogram's mean |
 | `cnn_input(wav, augment=False)` | `(1, 40, 101)` | `log_mel`, then `spec_augment` if `augment`, plus a channel dimension |
 
-All feature functions accept batched input `(..., 16000)`. Shape constants live in `config.py`.
+All feature functions accept batched input `(..., 16000)`. Shape constants and augmentation settings live in `src/config.py`.
 
 ### Background noise
 
@@ -83,22 +83,24 @@ All feature functions accept batched input `(..., 16000)`. Shape constants live 
 
 | | |
 |---|---|
-| `data.load_split(split)` | `[(path, label), ...]` for `"train"`, `"val"`, or `"test"`, with duplicates removed. `label` is 1 for "marvin" |
-| `data.SpeechCommandsBinary(split, transform=None, noise_prob=0.0, snr_db=(5, 20))` | PyTorch `Dataset` that returns `(transform(padded_wav), label)`, where `label` is a float32 `0.` or `1.` |
+| `dataset.load_split(split)` | `[(path, label), ...]` for `"train"`, `"val"`, or `"test"`, with duplicates removed. `label` is 1 for "marvin" |
+| `dataset.SpeechCommandsBinary(split, transform=None, noise_prob=0.0, snr_db=(5, 20))` | PyTorch `Dataset` that returns `(transform(padded_wav), label)`, where `label` is a float32 `0.` or `1.` |
 | `dataset.labels` | All labels as a list of ints, without loading audio |
-| `data.load_audio(path)` | float32 waveform in [-1, 1] |
-| `data.pad_or_trim(wav)` | waveform of exactly 16,000 samples |
-| `data.load_manifest()` | manifest rows as dicts (see above) |
+| `dataset.load_audio(path)` | float32 waveform in [-1, 1] |
+| `dataset.pad_or_trim(wav)` | waveform of exactly 16,000 samples |
+| `dataset.load_manifest()` | manifest rows as dicts (see above) |
 
 ## Recipes
+
+The modules live in `src/`. Run code from `src/`, or put it on the import path first (`sys.path.insert(0, "src")`), as `pytest` and `demo/demo.py` do.
 
 **CNN training data:**
 
 ```python
 from functools import partial
 from torch.utils.data import DataLoader
-from marvin.data import SpeechCommandsBinary
-from marvin.features import cnn_input
+from dataset import SpeechCommandsBinary
+from features import cnn_input
 
 train = SpeechCommandsBinary("train", transform=partial(cnn_input, augment=True), noise_prob=0.5)
 val = SpeechCommandsBinary("val", transform=cnn_input)
@@ -112,8 +114,8 @@ With 4 workers, one epoch takes about 30 s of data loading. On Windows, put Data
 
 ```python
 import numpy as np
-from marvin.data import SpeechCommandsBinary
-from marvin.features import mfcc
+from dataset import SpeechCommandsBinary
+from features import mfcc
 
 ds = SpeechCommandsBinary("train", transform=mfcc)
 X = np.stack([np.concatenate([m.mean(1), m.std(1)]) for m, _ in ds])   # (N, 26)

@@ -3,15 +3,15 @@ import pytest
 import soundfile as sf
 import torch
 
-from marvin import config
-from marvin.data import (
+import config
+from dataset import (
     SpeechCommandsBinary,
     load_manifest,
     load_split,
     mix_background_noise,
     pad_or_trim,
 )
-from marvin.features import cnn_input
+from features import cnn_input
 
 SR = config.SAMPLE_RATE
 

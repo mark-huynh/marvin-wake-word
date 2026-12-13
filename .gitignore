@@ -10,8 +10,10 @@ venv/
 .ipynb_checkpoints/
 
 # Data and experiment outputs (too large for git)
-data/
-checkpoints/
+data/*
+!data/README.md
+checkpoints/*
+!checkpoints/README.md
 runs/
 outputs/
 wandb/

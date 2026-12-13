@@ -1,4 +1,4 @@
-"""Loading, cleaning, and splitting Speech Commands v2.
+"""Downloading, loading, cleaning, and splitting Speech Commands v2.
 
 Each example is a float32 waveform of shape (CLIP_SAMPLES,) with label 1 for
 TARGET_WORD and 0 otherwise. Per-clip metadata (split, length, audio hash,
@@ -7,6 +7,10 @@ duplicate flag) is computed once and cached in <dataset>/manifest.csv.
 
 import csv
 import hashlib
+import sys
+import tarfile
+import urllib.error
+import urllib.request
 from collections import defaultdict
 from collections.abc import Callable
 from pathlib import Path
@@ -18,7 +22,7 @@ from torch import Tensor
 from torch.utils.data import Dataset
 from tqdm import tqdm
 
-from marvin import config
+import config
 
 NOISE_DIR = "_background_noise_"
 MANIFEST_NAME = "manifest.csv"
@@ -26,6 +30,57 @@ SPLITS = ("train", "val", "test")
 # When identical audio appears more than once, keep the copy in the highest-priority split
 # so the official eval sets stay intact and no duplicate of an eval clip remains in train.
 _KEEP_PRIORITY = {"test": 0, "val": 1, "train": 2}
+_CHUNK = 1 << 20
+
+
+def _download(url: str, dest: Path) -> None:
+    """Stream `url` to `dest`, appending to an existing partial file when the server supports it."""
+    done = dest.stat().st_size if dest.exists() else 0
+    headers = {"Range": f"bytes={done}-"} if done else {}
+    try:
+        resp = urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60)
+    except urllib.error.HTTPError as e:
+        if e.code == 416:  # partial file already holds the whole archive
+            return
+        raise
+    with resp:
+        resumed = resp.status == 206
+        if done and not resumed:
+            done = 0
+        total = done + int(resp.headers["Content-Length"])
+        with open(dest, "ab" if resumed else "wb") as f:
+            while chunk := resp.read(_CHUNK):
+                f.write(chunk)
+                done += len(chunk)
+                sys.stdout.write(f"\r  {done / 1e9:.2f} / {total / 1e9:.2f} GB")
+                sys.stdout.flush()
+    print()
+    if done != total:
+        raise OSError(f"Download incomplete ({done} of {total} bytes). Rerun to resume.")
+
+
+def download_dataset(url: str = config.DATASET_URL, root: Path = config.DATASET_DIR) -> None:
+    """Download (~2.4 GB) and extract the dataset into `root`. Rerun to resume after an interruption."""
+    root = Path(root)
+    archive = root.parent / "speech_commands_v0.02.tar.gz"
+    partial = archive.with_suffix(".part")
+    # The archive is deleted only after extraction finishes, so a leftover archive means
+    # a previous extraction was interrupted.
+    if (root / "validation_list.txt").exists() and not archive.exists():
+        print(f"Dataset already present at {root}")
+        return
+
+    root.parent.mkdir(parents=True, exist_ok=True)
+    if not archive.exists():
+        print(f"Downloading {url}")
+        _download(url, partial)
+        partial.rename(archive)
+
+    print(f"Extracting to {root}")
+    with tarfile.open(archive) as tar:
+        tar.extractall(root, filter="data")
+    archive.unlink()
+    print("Done.")
 
 
 def list_clips(root: Path = config.DATASET_DIR) -> list[tuple[Path, str]]:
@@ -34,7 +89,7 @@ def list_clips(root: Path = config.DATASET_DIR) -> list[tuple[Path, str]]:
     word_dirs = sorted(p for p in root.iterdir() if p.is_dir() and p.name != NOISE_DIR)
     clips = [(wav, d.name) for d in word_dirs for wav in sorted(d.glob("*.wav"))]
     if not clips:
-        raise FileNotFoundError(f"No clips under {root}. Run scripts/download_data.py first.")
+        raise FileNotFoundError(f"No clips under {root}. Run 'python src/main.py download' first.")
     return clips
 
 
@@ -142,7 +197,7 @@ def load_background_noise(root: Path = config.DATASET_DIR) -> list[Tensor]:
 
 
 def mix_background_noise(
-    waveform: Tensor, noises: list[Tensor], snr_db: tuple[float, float] = (5.0, 20.0)
+    waveform: Tensor, noises: list[Tensor], snr_db: tuple[float, float] = config.SNR_DB
 ) -> Tensor:
     """Add a random slice of a random noise recording at a signal-to-noise ratio drawn from snr_db."""
     noise = noises[int(torch.randint(len(noises), ()))]
@@ -173,7 +228,7 @@ class SpeechCommandsBinary(Dataset):
         split: str,
         transform: Callable[[Tensor], Tensor] | None = None,
         noise_prob: float = 0.0,
-        snr_db: tuple[float, float] = (5.0, 20.0),
+        snr_db: tuple[float, float] = config.SNR_DB,
         root: Path = config.DATASET_DIR,
     ):
         self.items = load_split(split, root)

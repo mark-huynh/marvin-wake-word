@@ -9,6 +9,7 @@ import numpy as np
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
+from tqdm.auto import tqdm
 
 import config
 import metrics
@@ -88,7 +89,8 @@ def train(
         model.train()
         total_loss = 0.0
         n_seen = 0
-        for inputs, targets in train_loader:
+        progress = tqdm(train_loader, desc=f"Epoch {epoch}/{epochs}", unit="batch", leave=False)
+        for inputs, targets in progress:
             inputs = inputs.to(device)
             targets = targets.to(device)
             optimizer.zero_grad(set_to_none=True)
@@ -98,6 +100,7 @@ def train(
             optimizer.step()
             total_loss += loss.item() * targets.size(0)
             n_seen += targets.size(0)
+            progress.set_postfix(loss=f"{total_loss / n_seen:.4f}")
 
         val_labels, val_scores = _predict(model, val_loader, device)
         val_summary = metrics.summarize(val_labels, val_scores, threshold=0.5)

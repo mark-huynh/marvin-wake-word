@@ -46,7 +46,7 @@ NUM_MASKS = 2  # SpecAugment: masks of each kind
 EPOCHS = 30
 BATCH_SIZE = 128
 LEARNING_RATE = 1e-3
-NUM_WORKERS = 4
+NUM_WORKERS = 2
 
 # Evaluation targets from the proposal
 TARGET_FRR = 0.05

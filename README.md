@@ -60,13 +60,13 @@ pytest                                # unit tests, no dataset needed
 
 Run commands from the repository root.
 
-**Demo** (needs only the setup above):
+**Demo:** first download the final CNN checkpoint from [Google Drive](https://drive.google.com/file/d/1pMHcDEzxh_IlMjaR3di1ASwNi0EtDQV-/view?usp=sharing) and place it at `checkpoints/wakeword_cnn_no_specaugment.pt`. The `checkpoints/` directory is gitignored, so the model stays out of the repository. Then run:
 
 ```bash
 python demo/demo.py
 ```
 
-The demo loads the trained CNN from `checkpoints/wakeword_cnn.pt`, downloading it first if it's missing. It then scores the 8 clips in `demo/samples/` and writes `results/demo_predictions.csv`.
+The demo loads that checkpoint, scores the 8 clips in `demo/samples/`, and writes `results/demo_predictions.csv`. To use another compatible checkpoint, pass `--checkpoint PATH`.
 
 **Reproduce the results:**
 
@@ -96,7 +96,7 @@ N/8 correct
 
 ## Pretrained model
 
-**TODO:** upload `checkpoints/wakeword_cnn.pt` (for example to Hugging Face Hub), add the link here, and set `PRETRAINED_URL` in `src/config.py` to its direct-download URL so the demo can fetch it.
+The final no-SpecAugment CNN checkpoint is hosted on [Google Drive](https://drive.google.com/file/d/1pMHcDEzxh_IlMjaR3di1ASwNi0EtDQV-/view?usp=sharing). Download it to `checkpoints/wakeword_cnn_no_specaugment.pt` before running the demo.
 
 ## Results
 

@@ -13,6 +13,7 @@ DATASET_DIR = DATA_DIR / "speech_commands_v0.02"
 DATASET_URL = "https://storage.googleapis.com/download.tensorflow.org/data/speech_commands_v0.02.tar.gz"
 CHECKPOINT_DIR = ROOT / "checkpoints"
 CHECKPOINT_PATH = CHECKPOINT_DIR / "wakeword_cnn.pt"
+DEMO_CHECKPOINT_PATH = CHECKPOINT_DIR / "wakeword_cnn_no_specaugment.pt"
 RESULTS_DIR = ROOT / "results"
 DEMO_DIR = ROOT / "demo"
 

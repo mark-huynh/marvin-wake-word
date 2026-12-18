@@ -46,6 +46,9 @@ def train(
     epochs: int = config.EPOCHS,
     batch_size: int = config.BATCH_SIZE,
     lr: float = config.LEARNING_RATE,
+    use_background_noise: bool = True,
+    use_spec_augment: bool = True,
+    use_pos_weight: bool = True,
 ) -> None:
     """Train WakeWordCNN and report results.
 
@@ -60,10 +63,24 @@ def train(
     utils.set_seed()
     device = utils.get_device()
 
+    disabled = []
+    if not use_background_noise:
+        disabled.append("no_background_noise")
+    if not use_spec_augment:
+        disabled.append("no_specaugment")
+    if not use_pos_weight:
+        disabled.append("no_pos_weight")
+    run_name = "cnn" if not disabled else f"cnn_{'_'.join(disabled)}"
+    checkpoint_path = config.CHECKPOINT_PATH
+    if disabled:
+        checkpoint_path = checkpoint_path.with_name(
+            f"{checkpoint_path.stem}_{'_'.join(disabled)}{checkpoint_path.suffix}"
+        )
+
     train_set = SpeechCommandsBinary(
         "train",
-        transform=partial(cnn_input, augment=True),
-        noise_prob=config.NOISE_PROB,
+        transform=partial(cnn_input, augment=use_spec_augment),
+        noise_prob=config.NOISE_PROB if use_background_noise else 0.0,
         snr_db=config.SNR_DB,
     )
     val_set = SpeechCommandsBinary("val", transform=cnn_input)
@@ -79,7 +96,10 @@ def train(
 
     model = WakeWordCNN().to(device)
     criterion = nn.BCEWithLogitsLoss(
-        pos_weight=torch.tensor(pos_weight(train_set.labels), device=device)
+        pos_weight=torch.tensor(
+            pos_weight(train_set.labels) if use_pos_weight else 1.0,
+            device=device,
+        )
     )
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     best_pr_auc = float("-inf")
@@ -121,10 +141,11 @@ def train(
     val_labels, val_scores = _predict(model, val_loader, device)
     _, threshold = metrics.frr_at_far(val_labels, val_scores, config.TARGET_FAR)
     model_kwargs = {"n_mels": config.N_MELS, "n_frames": config.N_FRAMES}
-    utils.save_checkpoint(model, config.CHECKPOINT_PATH, threshold, model_kwargs)
+    utils.save_checkpoint(model, checkpoint_path, threshold, model_kwargs)
+    print(f"Checkpoint saved to {checkpoint_path}")
 
     for split, loader in (("val", val_loader), ("test", test_loader)):
         labels, scores = _predict(model, loader, device)
-        output_dir = metrics.write_results("cnn", split, labels, scores, threshold)
+        output_dir = metrics.write_results(run_name, split, labels, scores, threshold)
         print(f"{split}: results saved to {output_dir}")
     print(f"Validation-selected threshold: {threshold:.6f}")

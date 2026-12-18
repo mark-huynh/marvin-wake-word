@@ -3,9 +3,9 @@
 Usage (from the repository root):
     python demo/demo.py [--checkpoint PATH] [--out PATH]
 
-Loads checkpoints/wakeword_cnn.pt (downloading it from PRETRAINED_URL in src/config.py
-if it's missing), scores every clip listed in demo/samples/labels.csv, prints a table,
-and writes the predictions to results/demo_predictions.csv.
+Loads checkpoints/wakeword_cnn_no_specaugment.pt, scores every clip listed in
+demo/samples/labels.csv, prints a table, and writes the predictions to
+results/demo_predictions.csv. Download the checkpoint using the link in README.md.
 """
 
 import argparse
@@ -47,7 +47,7 @@ def predict(model: torch.nn.Module, threshold: float, samples: list[dict]) -> li
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--checkpoint", type=Path, default=config.CHECKPOINT_PATH)
+    parser.add_argument("--checkpoint", type=Path, default=config.DEMO_CHECKPOINT_PATH)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args(argv)
 

@@ -5,18 +5,20 @@ A self-contained classical baseline for the "marvin" detector: MFCC features, po
 | File | What it is |
 |---|---|
 | `marvin_svm.py` | The model: feature extraction, training, evaluation, and `--predict` for a single clip |
-| `experiments.py` | The experiment harness behind `EXPERIMENTS.md` (grid search, features, mining, augmentation, Optuna) |
+| `svm_experiments.py` | The experiment harness behind `EXPERIMENTS.md` (the Optuna search, E5) |
 | `EXPERIMENTS.md` | What was tried, the results, and why the final settings were chosen |
 
 ## Run
+
+The trained model is in `checkpoints/trained_svm_model.joblib`; `--predict` uses it directly.
 
 From the repository root, after `python src/main.py download`:
 
 ```bash
 pip install -r svm/requirements.txt
-python svm/marvin_svm.py --data data/speech_commands_v0.02    # train + evaluate, ~7.5 min; saves marvin_svm.joblib
+python svm/marvin_svm.py --data data/speech_commands_v0.02    # train + evaluate, ~7.5 min; saves checkpoints/trained_svm_model.joblib
 python svm/marvin_svm.py --predict demo/samples/01_marvin.wav # classify one clip
-python svm/experiments.py optuna --trials 30                  # rerun an experiment (caches to data/cache/)
+python svm/svm_experiments.py optuna --trials 30              # rerun the Optuna search (caches to data/cache/)
 ```
 
 The commands in `EXPERIMENTS.md` omit the `svm/` prefix because they were run from this folder's original location.

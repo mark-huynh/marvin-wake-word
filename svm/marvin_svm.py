@@ -1,17 +1,11 @@
 """
 Minimal "marvin" wake-word detector: MFCC features + RBF-kernel SVM.
+does this 1-second clip contain the word "marvin"?
 
-Question it answers: does this 1-second clip contain the word "marvin"?
-
-Dataset: Google Speech Commands v2, extracted so that DATA_DIR contains
-    marvin/  yes/  no/  ...  _background_noise_/  validation_list.txt  testing_list.txt
+Dataset: Google Speech Commands v2
 
 Train + evaluate:   python marvin_svm.py --data /path/to/speech_commands_v0.02
-Classify one clip:  python marvin_svm.py --predict some_clip.wav
 
-Settings come from the experiments in EXPERIMENTS.md (Optuna search, E5).
-
-Needs only: numpy, scipy, scikit-learn
 """
 import argparse
 from collections import Counter
@@ -30,17 +24,17 @@ from sklearn.svm import SVC
 SR = 16000            # Speech Commands clips are 16 kHz mono, at most 1 s long
 WAKE_WORD = "marvin"
 N_SEGMENTS = 8        # time segments pooled per clip -> 8 x 39 x 2 = 624 features
-C = 200               # SVM soft-margin penalty (anything from ~5 to ~700 does as well)
-GAMMA_MULT = 0.8      # RBF width: gamma = GAMMA_MULT / n_features (1.0 = sklearn "scale")
-NEG_PER_POS = 5       # random non-marvin train clips per marvin clip
-MINING_ROUNDS = 2     # hard negative mining: refit with the most marvin-like negatives...
-MINING_ADD = 2000     # ...this many per round, taken from the unused train clips
+C = 200               # SVM soft-margin penalty 
+GAMMA_MULT = 0.8      # RBF width: gamma = GAMMA_MULT / n_features
+NEG_PER_POS = 5       # random non-marvin distractor train clips per marvin clip
+MINING_ROUNDS = 2     # hard negative mining: refit with the most marvin-like negatives
+MINING_ADD = 2000     
 SEED = 0
-MODEL_PATH = "marvin_svm.joblib"
+MODEL_PATH = Path(__file__).resolve().parent.parent / "checkpoints" / "trained_svm_model.joblib"
 
 
 # --------------------------------------------------------------------------
-# Features: MFCC + deltas, pooled over N time segments -> fixed-length vector
+# Calculat classical features, MFCC + deltas, pooled over N time segments
 # --------------------------------------------------------------------------
 def mel_filterbank(n_fft=512, n_mels=40, sr=SR):
     """Triangular filters spaced evenly on the mel scale, shape (n_mels, n_fft//2+1)."""
@@ -60,7 +54,14 @@ MEL_FB = mel_filterbank()
 
 
 def mfcc(signal, n_mfcc=13, win=400, hop=160, n_fft=512):
-    """MFCCs of shape (frames, n_mfcc): 25 ms Hamming frames every 10 ms, 40 mel bands."""
+    """MFCCs of shape (frames, n_mfcc): 25 ms Hamming frames every 10 ms, 40 mel bands.
+
+    MFCCs come from Davis & Mermelstein (1980), "Comparison of parametric representations
+    for monosyllabic word recognition in continuously spoken sentences":
+    https://ieeexplore.ieee.org/stamp/stamp.jsp?arnumber=1163420
+
+    These features were used in speech recognition for over 30 years before deep learning !
+    """
     signal = np.append(signal[0], signal[1:] - 0.97 * signal[:-1])   # pre-emphasis
     n_frames = 1 + (len(signal) - win) // hop
     idx = np.arange(win)[None, :] + hop * np.arange(n_frames)[:, None]
@@ -69,9 +70,8 @@ def mfcc(signal, n_mfcc=13, win=400, hop=160, n_fft=512):
     log_mel = np.log(power @ MEL_FB.T + 1e-10)
     return dct(log_mel, type=2, axis=1, norm="ortho")[:, :n_mfcc]
 
-
+# Turn raw audio into features
 def featurize(signal, n_segments=N_SEGMENTS, n_mfcc=13):
-    """1 s of audio -> n_segments x 39 coefficients x (mean, std) numbers."""
     signal = np.pad(signal, (0, max(0, SR - len(signal))))[:SR]      # pad/trim to 1 s
     c = mfcc(signal, n_mfcc=n_mfcc)
     c -= c.mean(axis=0)                     # cepstral mean normalisation (mic/loudness)
@@ -134,7 +134,7 @@ def fit(X, y):
 
 
 # --------------------------------------------------------------------------
-# Train with hard negative mining, pick the threshold on val, evaluate on test
+# Train with hard negative mining, pick the threshold based on validation set performance
 # --------------------------------------------------------------------------
 def train(root):
     splits = split_files(root)

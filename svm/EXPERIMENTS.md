@@ -1,6 +1,6 @@
 # "marvin" RBF-SVM: experiment log
 
-Companion to [marvin_svm.py](marvin_svm.py). The experiments are run with [experiments.py](experiments.py).
+Companion to [marvin_svm.py](marvin_svm.py). The experiments are run with [svm_experiments.py](svm_experiments.py), which now keeps only the Optuna search (E5); the code for E0–E4 is `svm/experiments.py` in commit `0a431fb`.
 
 ## Setup
 
@@ -123,7 +123,7 @@ Most-confused words: nine (13), on (8), right (8), one (5), bird (4).
 
 ### E5: Optuna search (TPE) over all settings at once
 
-`python experiments.py optuna --trials 30`. Optuna 5.1 with `TPESampler(seed=0)`; the objective is validation AP, and each trial runs the full pipeline including hard negative mining (2,000 negatives added per round). The study is stored in `data/cache/optuna.db` (study `marvin_rbf`) and every trial is exported to `data/cache/optuna_trials.csv`.
+`python svm_experiments.py optuna --trials 30`. Optuna 5.1 with `TPESampler(seed=0)`; the objective is validation AP, and each trial runs the full pipeline including hard negative mining (2,000 negatives added per round). The study is stored in `data/cache/optuna.db` (study `marvin_rbf`) and every trial is exported to `data/cache/optuna_trials.csv`.
 
 Search space, narrowed by E1–E4:
 

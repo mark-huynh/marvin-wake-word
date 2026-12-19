@@ -5,7 +5,7 @@ Run with: python src/main.py svm
 
 The implementation lives in svm/marvin_svm.py. See svm/README.md for the settings and
 results, and svm/EXPERIMENTS.md for the tuning log. Training and evaluation take about
-10–15 minutes; the script prints test metrics and saves marvin_svm.joblib.
+10–15 minutes; the script prints test metrics and saves checkpoints/trained_svm_model.joblib.
 """
 
 import sys

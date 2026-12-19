@@ -80,7 +80,7 @@ The demo loads the checkpoint, scores the 8 clips in `demo/samples/`, prints a t
 ```bash
 python src/main.py download                 # ~2.4 GB into data/; rerun to resume if interrupted
 python src/main.py train --no-specaugment   # final CNN -> checkpoints/wakeword_cnn_no_specaugment.pt, results/cnn_no_specaugment/
-python src/main.py svm                      # SVM baseline, ~10–15 min; prints test metrics, saves marvin_svm.joblib
+python src/main.py svm                      # SVM baseline, ~10–15 min; prints test metrics, saves checkpoints/trained_svm_model.joblib
 ```
 
 The first command that reads the data indexes every clip into `data/speech_commands_v0.02/manifest.csv`, which takes about 6 minutes. Later runs reuse the index. `train` also accepts `--no-background-noise` and `--no-pos-weight` for ablations, and `--epochs`, `--batch-size`, and `--lr`. Retrained numbers can differ slightly from ours because GPU training isn't bit-for-bit deterministic.

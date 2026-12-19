@@ -3,7 +3,7 @@
 Usage (from the repository root):
     python src/main.py download   # fetch Speech Commands v2 (~2.4 GB) into data/
     python src/main.py train      # train the CNN; writes checkpoints/ and results/cnn/
-    python src/main.py svm        # MFCC + SVM baseline; writes results/svm/
+    python src/main.py svm        # MFCC + RBF SVM baseline (svm/marvin_svm.py); prints test metrics
 
 Run the demo with: python demo/demo.py
 """

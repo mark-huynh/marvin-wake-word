@@ -1,0 +1,9 @@
+file,word,p_marvin,detected,correct
+01_marvin.wav,marvin,0.9999,True,True
+02_marvin.wav,marvin,1.0,True,True
+03_marvin.wav,marvin,0.9817,True,True
+04_sheila.wav,sheila,0.0002,False,True
+05_house.wav,house,0.0042,False,True
+06_bird.wav,bird,0.0399,False,True
+07_yes.wav,yes,0.0,False,True
+08_nine.wav,nine,0.013,False,True

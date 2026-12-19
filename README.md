@@ -80,7 +80,7 @@ The demo loads the checkpoint, scores the 8 clips in `demo/samples/`, prints a t
 ```bash
 python src/main.py download                 # ~2.4 GB into data/; rerun to resume if interrupted
 python src/main.py train --no-specaugment   # final CNN -> checkpoints/wakeword_cnn_no_specaugment.pt, results/cnn_no_specaugment/
-python src/main.py svm                      # SVM baseline, ~7.5 min; prints test metrics, saves marvin_svm.joblib
+python src/main.py svm                      # SVM baseline, ~10–15 min; prints test metrics, saves marvin_svm.joblib
 ```
 
 The first command that reads the data indexes every clip into `data/speech_commands_v0.02/manifest.csv`, which takes about 6 minutes. Later runs reuse the index. `train` also accepts `--no-background-noise` and `--no-pos-weight` for ablations, and `--epochs`, `--batch-size`, and `--lr`. Retrained numbers can differ slightly from ours because GPU training isn't bit-for-bit deterministic.
@@ -116,7 +116,7 @@ Test split (official speaker-disjoint list). Thresholds were chosen on validatio
 
 | Model | PR-AUC | F1 | FRR | FAR | FRR @ 5% FAR | Latency (CPU) | Size |
 |---|---|---|---|---|---|---|---|
-| MFCC + RBF SVM | 0.856 | 0.787 | 32.8% (64/195) | 0.06% (7/10,810) | not measured | not measured | not measured |
+| MFCC + RBF SVM | 0.856 | 0.787 | 32.8% (64/195) | 0.06% (7/10,810) | not measured | not measured | 6,357 support vectors |
 | **2D CNN** | **0.919** | 0.501 | **4.1%** (8/193) | **3.4%** (361/10,537) | **3.6%** | 0.68 ms/clip | 23,475 params |
 
 - **The CNN meets both 5% targets** and has the higher PR-AUC, so it ranks "marvin" above other clips better at every threshold.

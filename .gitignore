@@ -22,6 +22,7 @@ wandb/
 *.ckpt
 *.npy
 *.npz
+*.joblib
 
 # Editors / OS
 .vscode/
